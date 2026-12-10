@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "rows_per_page": 25,
+  "max_pages_per_query": 2,
+  "overlap_days": 14,
+  "queries": [
+    {
+      "id": "hydrostatics",
+      "block": "Flotacion y equilibrio",
+      "query": "floating body hydrostatic restoring stiffness",
+      "evidence_needed": "Volumen sumergido, centro de empuje y rigidez hidrostatica."
+    },
+    {
+      "id": "hydrodynamics",
+      "block": "Dinamica del liquido",
+      "query": "oscillating body added mass viscous damping",
+      "evidence_needed": "Masa e inercia anadidas, amortiguamiento y rango de validez."
+    },
+    {
+      "id": "fluid-properties",
+      "block": "Medicion de propiedades",
+      "query": "density viscosity oscillating sensor",
+      "evidence_needed": "Separacion de densidad y viscosidad, calibracion e incertidumbre."
+    },
+    {
+      "id": "internal-mass",
+      "block": "Excitacion interna axial",
+      "query": "internal moving mass floating body dynamics",
+      "evidence_needed": "Reacciones internas, direccion axial y acoplamiento traslacion-giro."
+    },
+    {
+      "id": "identifiability",
+      "block": "Identificabilidad",
+      "query": "parameter identifiability hydrodynamic system",
+      "evidence_needed": "Sensibilidades, parametros confundidos y diseno experimental."
+    },
+    {
+      "id": "transfer-function",
+      "block": "Laplace y respuesta en frecuencia",
+      "query": "floating body transfer function frequency response",
+      "evidence_needed": "Linealizacion, polos, modos y respuesta en frecuencia."
+    }
+  ]
+}
