@@ -1,0 +1,71 @@
+name: Academic evidence tracker
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/academic_scraper.yml'
+      - 'scripts/academic_queries.json'
+      - 'scripts/fetch_papers.py'
+      - 'scripts/tests/test_fetch_papers.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academic-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check the tracker
+        run: python -m unittest discover -s scripts/tests -v
+
+  collect:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore incremental catalog
+        uses: actions/cache/restore@v4
+        with:
+          path: academic-results/catalog.json
+          key: academic-crossref-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            academic-crossref-v1-${{ github.ref_name }}-
+      - name: Retrieve candidate references
+        env:
+          CROSSREF_MAILTO: ${{ vars.CROSSREF_MAILTO }}
+        run: |
+          catalog=references/papers/catalog.json
+          if [ -f academic-results/catalog.json ]; then
+            catalog=academic-results/catalog.json
+          fi
+          python scripts/fetch_papers.py --catalog "$catalog" --output academic-results
+      - name: Save successful incremental catalog
+        uses: actions/cache/save@v4
+        with:
+          path: academic-results/catalog.json
+          key: academic-crossref-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish report, catalog and evidence drafts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: academic-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: academic-results/
+          if-no-files-found: warn
+          retention-days: 30
