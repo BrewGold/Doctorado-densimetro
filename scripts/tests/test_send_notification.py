@@ -43,6 +43,41 @@ class NotificationTests(unittest.TestCase):
             self.assertIn("1 referencias nuevas", message["Subject"])
             self.assertIn("New paper", message.get_content())
 
+    def test_sends_through_arsys_ssl_port(self):
+        message = notification.build_message(
+            "fernando@brewgold.es",
+            "fernando@brewgold.es",
+            "https://example.org/run",
+            [],
+            [],
+            "",
+        )
+        with patch.object(notification.smtplib, "SMTP_SSL") as smtp_ssl:
+            server = smtp_ssl.return_value.__enter__.return_value
+            notification.send_email(message, "mailbox-password", "smtp.serviciodecorreo.es", 465)
+
+        smtp_ssl.assert_called_once()
+        self.assertEqual(smtp_ssl.call_args.args[:2], ("smtp.serviciodecorreo.es", 465))
+        server.login.assert_called_once_with("fernando@brewgold.es", "mailbox-password")
+        server.send_message.assert_called_once_with(message)
+
+    def test_uses_starttls_for_alternate_port(self):
+        message = notification.build_message(
+            "fernando@brewgold.es",
+            "fernando@brewgold.es",
+            "https://example.org/run",
+            [],
+            [],
+            "",
+        )
+        with patch.object(notification.smtplib, "SMTP") as smtp:
+            server = smtp.return_value.__enter__.return_value
+            notification.send_email(message, "mailbox-password", "smtp.example.org", 587)
+
+        smtp.assert_called_once()
+        server.starttls.assert_called_once()
+        server.login.assert_called_once_with("fernando@brewgold.es", "mailbox-password")
+
 
 if __name__ == "__main__":
     unittest.main()
