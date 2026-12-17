@@ -69,3 +69,14 @@ jobs:
           path: academic-results/
           if-no-files-found: warn
           retention-days: 30
+      - name: Email result notification
+        if: always()
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFICATION_EMAIL: fernando@brewgold.es
+        run: |
+          python scripts/send_notification.py \
+            --output academic-results \
+            --sender "$NOTIFICATION_EMAIL" \
+            --recipient "$NOTIFICATION_EMAIL" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
