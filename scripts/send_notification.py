@@ -1,4 +1,4 @@
-"""Send the academic evidence tracker summary by Gmail SMTP."""
+"""Send the academic evidence tracker summary by SMTP."""
 
 import argparse
 import datetime as dt
@@ -51,12 +51,17 @@ def build_message(sender, recipient, run_url, records, first_seen_today, report)
     return message
 
 
-def send_email(message, password):
+def send_email(message, password, host, port):
     context = ssl.create_default_context()
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
-        server.ehlo()
-        server.starttls(context=context)
-        server.ehlo()
+    if port == 465:
+        server_context = smtplib.SMTP_SSL(host, port, context=context, timeout=30)
+    else:
+        server_context = smtplib.SMTP(host, port, timeout=30)
+    with server_context as server:
+        if port != 465:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
         server.login(message["From"], password)
         server.send_message(message)
 
@@ -72,6 +77,11 @@ def main():
     password = os.environ.get("SMTP_PASSWORD")
     if not password:
         raise RuntimeError("SMTP_PASSWORD is not configured")
+    host = os.environ.get("SMTP_HOST", "smtp.serviciodecorreo.es")
+    try:
+        port = int(os.environ.get("SMTP_PORT", "465"))
+    except ValueError as error:
+        raise ValueError("SMTP_PORT must be an integer") from error
 
     records, first_seen_today, report = summarize(args.output)
     message = build_message(
@@ -82,7 +92,7 @@ def main():
         first_seen_today,
         report,
     )
-    send_email(message, password)
+    send_email(message, password, host, port)
 
 
 if __name__ == "__main__":

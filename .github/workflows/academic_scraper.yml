@@ -73,6 +73,8 @@ jobs:
         if: always()
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: smtp.serviciodecorreo.es
+          SMTP_PORT: 465
           NOTIFICATION_EMAIL: fernando@brewgold.es
         run: |
           python scripts/send_notification.py \
